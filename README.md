@@ -2,7 +2,7 @@
 
 **TypeScript + React + three.js + React Three Fiber + Vite**
 
-A browser app, now being set up. The app shell runs a starter scene: a box spinning over a grid, which can be orbited by dragging, and hovered and clicked.
+A browser app, now being set up, that will show the two-slit experiment: light sent one photon at a time through two slits, each photon a wave until it is found. So far the app shell runs a starter scene, a box spinning over a grid, which can be orbited by dragging, and hovered and clicked. Beside it is the simulation the pictures will be drawn from, which settles what each photon does and has tests of its own.
 
 ## Running it locally
 
@@ -22,6 +22,7 @@ and open the address it prints.
 - `npm run preview` serves that build
 - `npm run lint` runs Oxlint with its type-aware rules, and `npm run lint:fix` applies its fixes
 - `npm run typecheck` type-checks on its own
+- `npm test` runs the simulation's tests, with Node's own test runner
 
 ## Stack
 
