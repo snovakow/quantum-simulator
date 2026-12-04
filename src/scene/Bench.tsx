@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import { type Mesh } from 'three'
+import type { Mesh } from 'three'
 import { createBreadboard } from './breadboard.ts'
 import { benchFarEdge, benchHalfWidth, benchNearEdge, benchThickness } from './layout.ts'
 

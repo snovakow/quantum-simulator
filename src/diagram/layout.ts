@@ -8,10 +8,10 @@ import { screenDistance, screenHalfWidth, sourceDistance } from '../experiment/b
 // How far from the box's edges anything is drawn, in pixels
 const margin = 10
 // How much room is left behind the source for the laser drawn there, in bench units
-export const sourceRoom = 0.8
+const sourceRoom = 0.8
 // The near and far ends of the bench as it is drawn: from behind the laser to the screen
 export const benchFrom = -sourceDistance - sourceRoom
-export const benchTo = screenDistance
+const benchTo = screenDistance
 // The gap between the screen and its histogram, in bench units
 const histogramGap = 0.35
 // The narrowest and widest the histogram is drawn, in bench units. A box wider than the bench needs gives the spare

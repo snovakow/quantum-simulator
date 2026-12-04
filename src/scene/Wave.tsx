@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber'
 import { useLayoutEffect, useRef } from 'react'
-import { type Mesh } from 'three'
+import type { Mesh } from 'three'
 import { screenHalfHeight, screenHalfWidth, slitWidth, sourceDistance } from '../experiment/bench.ts'
 import { simulation } from '../simulation.ts'
 import { useExperiment } from '../store.ts'

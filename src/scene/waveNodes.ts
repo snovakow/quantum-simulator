@@ -1,5 +1,5 @@
 import { abs, atan, cos, exp, float, length, max, pow, select, sin, smoothstep, sqrt, vec2, vec3 } from 'three/tsl'
-import { type Node } from 'three/webgpu'
+import type { Node } from 'three/webgpu'
 import {
   beamHalfHeight,
   beamSpread,
@@ -9,7 +9,7 @@ import {
   sourceFalloff,
 } from '../experiment/bench.ts'
 import { maxInFlight } from '../experiment/simulation.ts'
-import { type Side } from '../experiment/wave.ts'
+import type { Side } from '../experiment/wave.ts'
 import { benchUniforms, packetCentres, packetRows, rippleTurn } from './light.ts'
 import {
   blurFrom,

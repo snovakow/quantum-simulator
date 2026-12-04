@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber'
 import { useLayoutEffect, useRef } from 'react'
-import { type Mesh } from 'three'
+import type { Mesh } from 'three'
 import { simulation } from '../simulation.ts'
 import { useExperiment } from '../store.ts'
 import { anodised } from './hardware.ts'
