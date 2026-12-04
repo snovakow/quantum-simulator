@@ -12,7 +12,9 @@ export function Diagram() {
 
   // While the diagram shows, it is drawn each frame from the simulation, which the scene steps: the diagram only reads
   // it. Its canvas has as many pixels as its box on the page has at the screen's density, kept so as the box changes
-  // size and as the window moves to a screen of another density. Hidden, it draws nothing at all
+  // size and as the window moves to a screen of another density. Giving the canvas its pixels clears it, and a new
+  // size is only known after the frame's drawing, so the diagram is drawn again as soon as its canvas is sized, or that
+  // frame would show it empty. Hidden, it draws nothing at all
   useEffect(() => {
     const element = canvas.current
     const context = element?.getContext('2d')
@@ -35,6 +37,7 @@ export function Diagram() {
       width = box.width
       height = box.height
       size()
+      drawDiagram(context, drawing, layout, pixelRatio)
     })
     observer.observe(element)
     const draw = () => {
