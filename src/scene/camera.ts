@@ -1,20 +1,18 @@
 import { MathUtils, PerspectiveCamera, Vector2, Vector3 } from 'three'
-import { screenDistance, screenHalfWidth, sourceDistance } from '../experiment/bench.ts'
-import { type View } from '../store.ts'
+import { screenDistance, screenHalfWidth } from '../experiment/bench.ts'
+import type { View } from '../store.ts'
 import {
   apparatusTop,
   beamHeight,
   benchFarEdge,
   benchHalfWidth,
+  benchMiddle,
   benchNearEdge,
   benchThickness,
   place,
   plateHalfWidth,
   plateTop,
 } from './layout.ts'
-
-// Halfway down the bench, between the source and the screen
-const benchMiddle = (screenDistance - sourceDistance) / 2
 
 // What the camera looks at and turns about: the middle of the bench at the beam's height
 export const orbitTarget = place(benchMiddle, 0, 0)
@@ -39,8 +37,8 @@ const startDistance = 17
 // The lowest the camera may look from, above the bench's plane through the target: any lower and the wave's sheet is
 // seen edge on, and the camera would soon be under the table
 export const lowestElevation = MathUtils.degToRad(12)
-// The nearest the camera may come to the target. From the lowest view it stands this far above the beam, clear of
-// the tops of the barrier and the screen, so it never comes inside the apparatus
+// The nearest the camera may come to the target. This close, even from the lowest view, it stands just above the tops
+// of the screen's posts and the barrier, so it never comes inside the apparatus
 export const nearestDistance = 6
 // How much farther than the opening view a visitor may draw the camera back, keeping the bench a fair size in the
 // room's dark
@@ -55,12 +53,13 @@ const viewsBottom = 64
 const compactViewsBottom = 60
 const portraitViewsBottom = 105
 // The room the HUD takes along the bottom across the window's width: its caption over one row of controls in a
-// landscape window, the same, smaller, in a compact one, and a taller block in a portrait one. A landscape window
-// narrower than the first number below wraps the row of controls in two, and soon the caption onto two lines
+// landscape window; in a compact one, a smaller caption on two lines over a row of the switch and the buttons, with
+// the counts on a line of their own under it; and a taller block in a portrait one. A landscape window narrower than
+// the first number below wraps the row of controls in two, and soon the caption onto two lines
 const landscapeControls = 130
 const narrowLandscape = 903
 const narrowLandscapeControls = 200
-const compactControls = 104
+const compactControls = 158
 const portraitControls = 260
 // The tallest a landscape window may be and still count as compact
 const compactHeight = 500

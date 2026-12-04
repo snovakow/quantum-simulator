@@ -21,7 +21,8 @@ const ringFlash = 2.5
 // How bright a detector's lamp is at the peak of its flash
 const lampFlash = 3
 // A switched-on detector's status light: a small, steady amber light, apart from the experiment's own colour. It is
-// the amber the page's detector switch turns while the detector is on, so the switch and the heads read as one thing
+// the amber the page's detector switch and the diagram's detector marks turn while the detector is on, so the switch,
+// the marks and the heads read as one thing
 const statusColour = '#ffb347'
 const statusBrightness = 1
 

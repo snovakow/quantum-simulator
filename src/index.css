@@ -98,7 +98,7 @@ body {
   --dock-bottom: var(--edge-bottom);
   --accent: #8fd3ff;
   /* Amber, a lamp that's lit, for the switch while the detector is on: the colour of the status lights on the
-     detector's heads in the scene */
+     detector's heads in the scene and of the detector's marks in the diagram */
   --measured: #ffb347;
   position: fixed;
   inset: 0;
@@ -296,8 +296,8 @@ body {
   color: var(--measured);
 }
 
-/* The counts, in figures of one width, in a box wide enough for them with the detector on, so the row doesn't shift
-   as they rise or as the detector is switched */
+/* The counts, in figures of one width, in a box wide enough for them with the detector on until a slit's count
+   reaches a thousand, so the row doesn't shift as they rise or as the detector is switched before then */
 .hud .count {
   box-sizing: border-box;
   display: flex;
@@ -380,15 +380,17 @@ body {
 }
 
 /* A phone on its side, where the bench has little height to spare: smaller type and tighter controls, still a
-   fingertip tall, so the row stays one row. leva's panel starts folded here too. Beside the scene, the diagram stands
-   at the left between the view switch and the HUD, which runs the full width under it as it does without the
-   diagram, so the bench keeps the height it has without it. Alone, the diagram runs under leva's folded panel to the
-   window's right edge */
+   fingertip tall, with the switch and the buttons in one row and the counts on a line of their own under it, so that
+   nothing in the row moves as the counts rise or as the detector is switched. leva's panel starts folded here too.
+   Beside the scene, the diagram stands at the left between the view switch and the HUD, which runs the full width
+   under it as it does without the diagram, so the bench keeps the height it has without it. Alone, the diagram runs
+   under leva's folded panel to the window's right edge */
 @media (orientation: landscape) and (max-height: 500px) {
   .page {
     --button: 44px;
-    /* The dock's height, its caption on one line and its controls in one row */
-    --dock-height: 84px;
+    /* The dock's height: its caption on two lines, as it takes in all but the widest of these windows, over the row of
+       the switch and the buttons and the counts' line */
+    --dock-height: 138px;
     --diagram-width: min(
       46vw,
       600px,
@@ -413,6 +415,11 @@ body {
     font-size: 13px;
   }
 
+  .hud .controls {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+
   .hud button {
     min-width: 0;
     padding: 0 14px;
@@ -424,7 +431,9 @@ body {
   }
 
   .hud .count {
+    grid-column: 1 / -1;
     min-width: 0;
+    min-height: 0;
     font-size: 13px;
   }
 }
