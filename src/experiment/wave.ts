@@ -49,7 +49,7 @@ export function angularFrequency(apparatus: Apparatus): number {
 
 // How a single slit spreads the light that passes through it: 1 straight ahead, falling away to the sides, and
 // negative past the angle where the light from across its width cancels
-function sinc(x: number): number {
+export function sinc(x: number): number {
   return Math.abs(x) < 1e-6 ? 1 : Math.sin(x) / x
 }
 

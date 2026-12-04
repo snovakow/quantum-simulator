@@ -22,6 +22,7 @@ import {
   lightAt,
   packetLight,
   screenIntensity,
+  sinc,
   slitWave,
   sourceWave,
   waveAt,
@@ -113,6 +114,17 @@ void test('the source sends its beam forward, weaker off the axis and weaker wit
       assert.ok(Math.abs(wave.strength - Math.exp(-0.5) / Math.sqrt(1 + reach / sourceFalloff)) < 1e-12, where)
     }
   }
+})
+
+void test("a slit's spread is 1 straight ahead, the same either way, and turned over past where it cancels", () => {
+  assert.equal(sinc(0), 1)
+  assert.equal(sinc(1e-9), 1)
+  for (const x of [0.3, 1, 2.5, 4]) assert.equal(sinc(-x), sinc(x))
+  // Where the paths from the slit's two edges differ by half a turn, 2 / pi of what goes straight ahead is left, and
+  // where they differ by a whole turn it cancels
+  assert.ok(Math.abs(sinc(Math.PI / 2) - 2 / Math.PI) < 1e-15)
+  assert.ok(Math.abs(sinc(Math.PI)) < 1e-15)
+  assert.ok(sinc(Math.PI - 0.1) > 0 && sinc(Math.PI + 0.1) < 0)
 })
 
 void test('a slit spreads its light as a single slit does, weaker to the sides and weaker with distance', () => {

@@ -10,7 +10,7 @@ import {
   type Apparatus,
 } from '../experiment/bench.ts'
 import { maxInFlight, packetAge, passes, type Photon } from '../experiment/simulation.ts'
-import { packetLight, sourceWave } from '../experiment/wave.ts'
+import { packetLight, sinc, sourceWave } from '../experiment/wave.ts'
 
 // The wave as the diagram draws it: arcs along its crests, round the source in front of the barrier and round each
 // slit behind it, each as bright as the photons' light is there. The crests are the ones the scene's sheet draws, at
@@ -132,11 +132,6 @@ export function firstCrest(path: number, wavelength: number, turn: number): numb
 export function sourceStrength(reach: number, angle: number): number {
   const beam = Math.exp(-(angle * angle) / (2 * beamSpread * beamSpread))
   return beam / Math.sqrt(1 + reach / sourceFalloff)
-}
-
-// How a single slit spreads the light that passes through it, as the simulation's wave module has it
-function sinc(x: number): number {
-  return Math.abs(x) < 1e-6 ? 1 : Math.sin(x) / x
 }
 
 // What one slit's wave starts as, for an apparatus: as strong as the source's wave is at the slit, and spread by the
