@@ -34,12 +34,12 @@ interface ExperimentState {
   setView: (view: View) => void
 }
 
-// The experiment as the page opens on it: unobserved and running, two photons a second, on the bench as it is first
-// set up, with both pictures showing
+// The experiment as the page opens on it: unobserved and running, one photon a second, so that each photon's wave can
+// be followed on its own from the source to the screen, on the bench as it is first set up, with both pictures showing
 export const useExperiment = create<ExperimentState>()((set, get) => ({
   detector: false,
   playing: true,
-  rate: 2,
+  rate: 1,
   apparatus: defaultApparatus,
   view: 'both',
 
