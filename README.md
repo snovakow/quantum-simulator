@@ -28,7 +28,7 @@ Faint dashed lines explain the pattern: from between the slits to each bright st
 
 The bar along the bottom runs the experiment:
 
-- **Detector at the slits** switches the measurement on and off. Switching it clears the screen, so each pattern builds from nothing.
+- **Detector at the slits** switches the measurement on and off. Switching it clears the screen for the new pattern. The few photons whose waves had already reached the slits still land where they were headed, so the first dots after a switch can belong to the old pattern.
 - **Pause** stops time, and **Resume** starts it again.
 - **Fire 500** lands 500 photons at once, to fill the screen without waiting.
 - **Clear** wipes the screen.
