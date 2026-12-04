@@ -27,7 +27,6 @@ import {
   curveShare,
   fillExpected,
   fullCount,
-  landedIn,
   sampleAcross,
   sampleCount,
   type Expected,
@@ -67,8 +66,12 @@ const coreColour = '#ffffff'
 // an arc fades along its length in steps too small to see
 const piecePixels = 7
 const widestPiece = Math.PI / 24
-// How many steps of opacity the arcs are drawn in. Neighbouring pieces in the same step are drawn as one arc
+// How many steps of opacity the arcs are drawn in. Neighbouring pieces in the same step are drawn as one arc, and a
+// family's arcs in the same step are stroked together as one path: a stroke for each would be thousands a frame, more
+// than a large canvas is drawn in time
 const opacitySteps = 20
+// How many runs of arcs there is room for at first, before a frame that needs more doubles the room
+const firstRuns = 1024
 // How far either side of the axis the source's arcs are drawn: past this angle the beam's light is under a thousandth
 // of the axis's
 const beamReach = 1.2
@@ -95,12 +98,25 @@ const newestHits = 600
 const slitFade = 0.35
 // How far back along its flight a particle's tail reaches, as the time it took to fly that far, in seconds
 const trailTime = 0.15
+// A flying particle: its tail's width, in dots' radii, and its opacity; its head's radius, in dots' radii; and its
+// pale core's radius and opacity
+const tailWidth = 1.4
+const tailOpacity = 0.45
+const headRadius = 1.2
+const coreRadius = 0.55
+const coreOpacity = 0.85
 // How long a flash of the source or a detector takes to fade to about a third of its brightness, in seconds
 const flashTime = 0.25
 
 // The laser at the source, from its back to its aperture along the bench and its half width across it, in bench units
 const laserBack = -sourceDistance - 0.65
 const laserHalfWidth = 0.22
+// The laser's aperture, a dot in the light's colour: its opacity between photons and how much it gains as one leaves,
+// and its radius in pixels between photons and how much it grows as one leaves
+const apertureOpacity = 0.55
+const apertureFlash = 0.45
+const apertureRadius = 2
+const apertureGrowth = 1.5
 // How thick the barrier and the screen are drawn, as a share of a bench unit, within the thinnest and thickest in
 // pixels
 const wallThickness = 0.08
@@ -112,11 +128,29 @@ const markSize = 0.3
 const smallestMark = 7
 const largestMark = 13
 const markGap = 0.06
+// The radius of a mark's rounded corners, as a share of its size
+const markCorner = 0.25
+// A mark's flash as a photon is found at its slit, in shares of the mark's size: a glow round it, whose radius is the
+// first below and grows by the second as the flash peaks, when its opacity is the third; and a dot in the mark's
+// middle, with the last as its radius
+const glowRadius = 0.5
+const glowGrowth = 0.6
+const glowOpacity = 0.5
+const flashDotRadius = 1 / 3
 // The faintest fringe a guide is drawn to, as its brightness against the brightest's
 const faintestFringe = 0.2
 // The guides' dashes and gaps, in pixels, and a line with none
 const dashes = [4, 4]
 const solid: number[] = []
+// How faintly the guides are drawn, as the opacity of their lines
+const guideOpacity = 0.4
+// The histogram: its axis's opacity and its bars'; its curve's opacity before the first photon lands and after; and
+// the curve's width, in pixels
+const axisOpacity = 0.6
+const barOpacity = 0.6
+const faintCurveOpacity = 0.45
+const curveOpacity = 0.9
+const curveWidth = 1.25
 
 // The words on the diagram
 const labels = {
@@ -132,6 +166,8 @@ const labels = {
 type Label = keyof typeof labels
 // Every label, to measure them all
 const labelNames: readonly Label[] = ['source', 'slits', 'detectorOff', 'detectorOn', 'screen', 'interference', 'bands']
+// The least room left between two labels side by side in a row, in pixels
+const labelGap = 8
 
 // What the diagram keeps from frame to frame: the arrays it copies the photons and the expected curve into, and what
 // it has worked out for the bench and the detector as they last were, which changes only when they do
@@ -143,6 +179,10 @@ export interface Drawing {
   fringeCount: number
   // How each slit's wave starts on the bench
   start: SlitStart
+  // The runs of arcs kept for the family being drawn, four numbers to each: its radius in pixels, the angles on the
+  // bench it runs from and to, and its step of opacity; and how many are kept
+  runs: Float64Array
+  runCount: number
   // The light's colour, as the context takes it
   lightColour: string
   // The bench and the detector the above were worked out for, none at first
@@ -162,6 +202,8 @@ export function createDrawing(): Drawing {
     fringes: new Float64Array(mostFringes),
     fringeCount: 0,
     start: { strength: 0, spreadScale: 0 },
+    runs: new Float64Array(4 * firstRuns),
+    runCount: 0,
     lightColour: '#ffffff',
     apparatus: null,
     detector: null,
@@ -212,22 +254,48 @@ function prepareLabels(context: CanvasRenderingContext2D, drawing: Drawing, font
   for (const label of labelNames) drawing.labelWidths[label] = context.measureText(labels[label]).width
 }
 
-// One piece of an arc round a centre on the page, from one angle on the bench to another, at an opacity
-function strokeArc(
-  context: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  radius: number,
-  from: number,
-  to: number,
-  opacity: number,
-): void {
-  const start = pageAngle(from)
-  const end = pageAngle(to)
-  context.globalAlpha = opacity
-  context.beginPath()
-  context.arc(x, y, radius, Math.min(start, end), Math.max(start, end))
-  context.stroke()
+// Keeps a run of an arc, to be stroked with its family's other runs at its opacity: its radius in pixels, the angles
+// on the bench it runs from and to, and its step of opacity. The room is kept from frame to frame, and doubled by a
+// frame that needs more of it than any before
+function keepRun(drawing: Drawing, radius: number, from: number, to: number, step: number): void {
+  if (4 * (drawing.runCount + 1) > drawing.runs.length) {
+    const grown = new Float64Array(2 * drawing.runs.length)
+    grown.set(drawing.runs)
+    drawing.runs = grown
+  }
+  const at = 4 * drawing.runCount
+  drawing.runs[at] = radius
+  drawing.runs[at + 1] = from
+  drawing.runs[at + 2] = to
+  drawing.runs[at + 3] = step
+  drawing.runCount++
+}
+
+// Strokes the runs kept for one family, round a centre on the page, as one path for each step of opacity, and lets
+// them go
+function strokeRuns(context: CanvasRenderingContext2D, drawing: Drawing, x: number, y: number): void {
+  const { runs, runCount } = drawing
+  for (let step = 1; step <= opacitySteps; step++) {
+    let begun = false
+    for (let i = 0; i < runCount; i++) {
+      const at = 4 * i
+      if (runs[at + 3] !== step) continue
+      if (!begun) {
+        context.globalAlpha = step / opacitySteps
+        context.beginPath()
+        begun = true
+      }
+      const radius = runs[at]
+      const start = pageAngle(runs[at + 1])
+      const end = pageAngle(runs[at + 2])
+      const from = Math.min(start, end)
+      // Each run starts a piece of the path of its own, which the path would otherwise join to the last by a line
+      context.moveTo(x + radius * Math.cos(from), y + radius * Math.sin(from))
+      context.arc(x, y, radius, from, Math.max(start, end))
+    }
+    if (begun) context.stroke()
+  }
+  drawing.runCount = 0
 }
 
 // The arcs along one family of crests: round the source in front of the barrier, or round one slit behind it. A
@@ -284,12 +352,13 @@ function drawCrests(
       }
       if (opacityStep === runStep) continue
       if (runStep > 0) {
-        strokeArc(context, x, y, pixels, -reach + runFrom * piece, -reach + i * piece, runStep / opacitySteps)
+        keepRun(drawing, pixels, -reach + runFrom * piece, -reach + i * piece, runStep)
       }
       runFrom = i
       runStep = opacityStep
     }
   }
+  strokeRuns(context, drawing, x, y)
 }
 
 // Clips what is drawn next to a rectangle of the bench, from one point along it to another and from one point across
@@ -344,7 +413,7 @@ function drawGuides(
   detector: boolean,
 ): void {
   context.strokeStyle = guideColour
-  context.globalAlpha = 0.4
+  context.globalAlpha = guideOpacity
   context.lineWidth = 1
   context.setLineDash(dashes)
   context.beginPath()
@@ -391,9 +460,9 @@ function drawHardware(
   const newest = photons.length > 0 ? photons[photons.length - 1].emittedAt : -Infinity
   const flash = Math.exp(-Math.max(time - newest, 0) / flashTime)
   context.fillStyle = drawing.lightColour
-  context.globalAlpha = 0.55 + 0.45 * flash
+  context.globalAlpha = apertureOpacity + apertureFlash * flash
   context.beginPath()
-  context.arc(pageX(layout, -sourceDistance), pageY(layout, 0), 2 + 1.5 * flash, 0, 2 * Math.PI)
+  context.arc(pageX(layout, -sourceDistance), pageY(layout, 0), apertureRadius + apertureGrowth * flash, 0, 2 * Math.PI)
   context.fill()
   context.globalAlpha = 1
   // The barrier, with gaps where the slits are, and the screen, as thick lines
@@ -434,9 +503,9 @@ function drawDetectors(
     const flash = detector ? Math.exp(-Math.max(time - found, 0) / flashTime) : 0
     if (flash > 0.01) {
       context.fillStyle = drawing.lightColour
-      context.globalAlpha = 0.5 * flash
+      context.globalAlpha = glowOpacity * flash
       context.beginPath()
-      context.arc(x, y, size * (0.5 + 0.6 * flash), 0, 2 * Math.PI)
+      context.arc(x, y, size * (glowRadius + glowGrowth * flash), 0, 2 * Math.PI)
       context.fill()
     }
     context.globalAlpha = 1
@@ -444,14 +513,14 @@ function drawDetectors(
     context.strokeStyle = detector ? measuredColour : hardwareColour
     context.lineWidth = 1
     context.beginPath()
-    context.roundRect(x - size / 2, y - size / 2, size, size, size / 4)
+    context.roundRect(x - size / 2, y - size / 2, size, size, size * markCorner)
     context.fill()
     context.stroke()
     if (flash > 0.01) {
       context.fillStyle = drawing.lightColour
       context.globalAlpha = flash
       context.beginPath()
-      context.arc(x, y, size / 3, 0, 2 * Math.PI)
+      context.arc(x, y, size * flashDotRadius, 0, 2 * Math.PI)
       context.fill()
       context.globalAlpha = 1
     }
@@ -503,8 +572,9 @@ function drawPhotons(context: CanvasRenderingContext2D, layout: DiagramLayout, d
   for (let i = written - 1; i >= oldest; i--) {
     const slot = i % hitCapacity
     const age = time - hits.at[slot]
-    // Hits are written as they land, so once one is too old to show, every one before it is too
-    if (age > screenShown) break
+    // A burst fired while time is paused is dated before the hits that landed just before it, so the newest hits are
+    // not always in order of age, and each one is looked at
+    if (age > screenShown) continue
     drawCollapse(context, screen, pageY(layout, hits.across[slot]), age, radius, screenFade)
   }
   const barrier = pageX(layout, 0)
@@ -520,8 +590,8 @@ function drawPhotons(context: CanvasRenderingContext2D, layout: DiagramLayout, d
     const headY = pageY(layout, particleAcross(photon, time))
     const tailX = pageX(layout, particleAlong(photon, time - trailTime))
     const tailY = pageY(layout, particleAcross(photon, time - trailTime))
-    context.globalAlpha = 0.45
-    context.lineWidth = radius * 1.4
+    context.globalAlpha = tailOpacity
+    context.lineWidth = radius * tailWidth
     context.lineCap = 'round'
     context.beginPath()
     context.moveTo(tailX, tailY)
@@ -529,12 +599,12 @@ function drawPhotons(context: CanvasRenderingContext2D, layout: DiagramLayout, d
     context.stroke()
     context.globalAlpha = 1
     context.beginPath()
-    context.arc(headX, headY, radius * 1.2, 0, 2 * Math.PI)
+    context.arc(headX, headY, radius * headRadius, 0, 2 * Math.PI)
     context.fill()
     context.fillStyle = coreColour
-    context.globalAlpha = 0.85
+    context.globalAlpha = coreOpacity
     context.beginPath()
-    context.arc(headX, headY, radius * 0.55, 0, 2 * Math.PI)
+    context.arc(headX, headY, radius * coreRadius, 0, 2 * Math.PI)
     context.fill()
     context.lineWidth = 1
     context.lineCap = 'butt'
@@ -545,15 +615,14 @@ function drawPhotons(context: CanvasRenderingContext2D, layout: DiagramLayout, d
 // The histogram of where photons have landed, its bars growing rightwards from beside the screen, with the curve of
 // where they are expected to land drawn over it
 function drawHistogram(context: CanvasRenderingContext2D, layout: DiagramLayout, drawing: Drawing): void {
-  const { bins } = simulation
+  const { bins, landed } = simulation
   const { expected } = drawing
   const left = layout.histogramLeft
   const width = layout.histogramWidth
-  const landed = landedIn(bins)
   const full = fullCount(expected, bins, landed)
   // The axis the bars stand on
   context.strokeStyle = hardwareColour
-  context.globalAlpha = 0.6
+  context.globalAlpha = axisOpacity
   context.lineWidth = 1
   context.beginPath()
   context.moveTo(left, pageY(layout, -screenHalfWidth))
@@ -562,7 +631,7 @@ function drawHistogram(context: CanvasRenderingContext2D, layout: DiagramLayout,
   if (full > 0) {
     const binWidth = (2 * screenHalfWidth) / bins.length
     context.fillStyle = drawing.lightColour
-    context.globalAlpha = 0.6
+    context.globalAlpha = barOpacity
     context.beginPath()
     for (let i = 0; i < bins.length; i++) {
       if (bins[i] === 0) continue
@@ -572,10 +641,10 @@ function drawHistogram(context: CanvasRenderingContext2D, layout: DiagramLayout,
     }
     context.fill()
   }
-  // The curve: faint by its shape alone until photons land, then as the counts it expects for them
+  // The curve, faint until the first photon lands
   context.strokeStyle = curveColour
-  context.globalAlpha = full > 0 ? 0.9 : 0.45
-  context.lineWidth = 1.25
+  context.globalAlpha = landed > 0 ? curveOpacity : faintCurveOpacity
+  context.lineWidth = curveWidth
   context.lineJoin = 'round'
   context.beginPath()
   for (let i = 0; i < sampleCount; i++) {
@@ -603,7 +672,9 @@ function drawLabel(
 }
 
 // The labels: the source, the detector and the screen in the row below the bench, the slits and the pattern in the
-// row above it, the pattern's name over the histogram's right-hand end
+// row above it, the pattern's name over the histogram's right-hand end. In a box too small for every label to stand
+// in its place, the slits' and the detector's keep theirs and the others give way, out towards the box's edges but
+// never past them: the source's to the left, and the screen's and the pattern's name to the right
 function drawLabels(
   context: CanvasRenderingContext2D,
   layout: DiagramLayout,
@@ -614,14 +685,21 @@ function drawLabels(
   context.textAlign = 'center'
   context.textBaseline = 'alphabetic'
   context.fillStyle = labelColour
-  drawLabel(context, layout, drawing, 'source', pageX(layout, (laserBack - sourceDistance) / 2), layout.bottomRow)
-  drawLabel(context, layout, drawing, 'screen', pageX(layout, screenDistance), layout.bottomRow)
-  drawLabel(context, layout, drawing, 'slits', pageX(layout, 0), layout.topRow)
+  const widths = drawing.labelWidths
+  const slits = pageX(layout, 0)
+  const detectorLabel: Label = detector ? 'detectorOn' : 'detectorOff'
+  const detectorReach = widths[detectorLabel] / 2 + labelGap
+  const source = Math.min(pageX(layout, (laserBack - sourceDistance) / 2), slits - detectorReach - widths.source / 2)
+  drawLabel(context, layout, drawing, 'source', source, layout.bottomRow)
+  const screen = Math.max(pageX(layout, screenDistance), slits + detectorReach + widths.screen / 2)
+  drawLabel(context, layout, drawing, 'screen', screen, layout.bottomRow)
+  drawLabel(context, layout, drawing, 'slits', slits, layout.topRow)
   const pattern: Label = detector ? 'bands' : 'interference'
   const right = layout.histogramLeft + layout.histogramWidth
-  drawLabel(context, layout, drawing, pattern, right - drawing.labelWidths[pattern] / 2, layout.topRow)
+  const patternAt = Math.max(right - widths[pattern] / 2, slits + widths.slits / 2 + labelGap + widths[pattern] / 2)
+  drawLabel(context, layout, drawing, pattern, patternAt, layout.topRow)
   context.fillStyle = detector ? measuredColour : labelColour
-  drawLabel(context, layout, drawing, detector ? 'detectorOn' : 'detectorOff', pageX(layout, 0), layout.bottomRow)
+  drawLabel(context, layout, drawing, detectorLabel, slits, layout.bottomRow)
 }
 
 // Draws the diagram for this frame, in a box laid out at this size, on a canvas with this many of its pixels to each
