@@ -12,33 +12,150 @@ body {
   overscroll-behavior: none;
 }
 
-/* The page's controls and readouts, over the canvas; only the controls themselves take presses, so a drag anywhere
-   else still reaches the scene. The safe-area insets, which viewport-fit=cover in index.html makes the browser
-   report, keep all of it clear of a notch and the home bar: each edge keeps the gutter or the inset, whichever is
-   wider. The dock's three edges are its place on the page: the camera frames the bench above it, and a layout that
-   shares the bottom edge with something else moves them */
-.hud {
+/* The page: the scene filling the window, with the diagram and the HUD over it, and the sizes they share. The
+   safe-area insets, which viewport-fit=cover in index.html makes the browser report, keep all of it clear of a notch
+   and the home bar: each edge keeps the gutter or the inset, whichever is wider. leva's panel stands at the top
+   right, at its own fixed place, and the view switch and the full-window diagram keep out of it. The camera's
+   framing in the scene's camera module keeps the bench clear of all of these, and its numbers follow the ones here */
+.page {
   --gutter: 16px;
+  --edge-top: max(var(--gutter), env(safe-area-inset-top, 0px));
   --edge-right: max(var(--gutter), env(safe-area-inset-right, 0px));
   --edge-bottom: max(var(--gutter), env(safe-area-inset-bottom, 0px));
   --edge-left: max(var(--gutter), env(safe-area-inset-left, 0px));
-  --dock-left: var(--edge-left);
-  --dock-right: var(--edge-right);
-  --dock-bottom: var(--edge-bottom);
   /* A button's height, at least the 44 px a fingertip needs */
   --button: 48px;
   --gap: 8px;
+  --panel: rgb(10 14 24 / 72%);
+  /* leva's panel: 10 px in from the window's top and right, 280 px wide, and 39 px tall while folded to its title
+     bar, with a gap beside it that keeps what is near it from touching it */
+  --leva-top: 10px;
+  --leva-room: calc(10px + 280px + var(--gap));
+  --leva-folded: 39px;
+  /* The view switch: three buttons of one width, at the top */
+  --views-width: 256px;
+  --views-top: var(--edge-top);
+  /* The dock's height in a landscape window, its caption on one line and its controls in one row, which the
+     full-window diagram leaves room for */
+  --dock-height: 104px;
+  /* The diagram's panel beside the scene: docked at the bottom left, under half the window's width, about 16:10 */
+  --diagram-width: min(46vw, 600px);
+  --diagram-height: calc(var(--diagram-width) * 10 / 16);
+  width: 100%;
+  height: 100%;
+}
+
+/* The diagram's panel beside the scene, docked at the bottom left, translucent dark with rounded corners like the HUD's
+   panels, under the HUD and over the canvas. Presses on it stay with it rather than turning the camera */
+.diagram {
+  position: fixed;
+  left: var(--edge-left);
+  bottom: var(--edge-bottom);
+  z-index: 20;
+  box-sizing: border-box;
+  width: var(--diagram-width);
+  height: var(--diagram-height);
+  border-radius: 10px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+/* The diagram's drawing fills its panel; the diagram sizes the drawing's pixels to it */
+.diagram-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The scene alone: the diagram is taken out of the page, and draws nothing while it is out */
+.page[data-view='scene'] .diagram {
+  display: none;
+}
+
+/* The diagram alone: it fills the window over an opaque backdrop, so nothing of the scene shows behind it, and its
+   drawing keeps out of the view switch at the top, leva's panel at the top right and the HUD along the bottom */
+.page[data-view='diagram'] .diagram {
+  inset: 0;
+  width: auto;
+  height: auto;
+  padding: calc(var(--views-top) + var(--button) + var(--gap)) var(--leva-room)
+    calc(var(--edge-bottom) + var(--dock-height) + var(--gap)) var(--edge-left);
+  border-radius: 0;
+  background: #080b12;
+}
+
+/* Both pictures: the HUD's dock moves to the right of the diagram's panel, leaving the bottom left to it */
+.page[data-view='both'] .hud {
+  --dock-left: calc(var(--edge-left) + var(--diagram-width) + var(--gutter));
+}
+
+/* The page's controls and readouts, over the canvas and the diagram; only the controls themselves take presses, so a
+   drag anywhere else still reaches the scene. The dock's three edges are its place on the page: the camera frames the
+   bench above it, and a layout that shares the bottom edge with something else moves them */
+.hud {
+  --dock-left: var(--edge-left);
+  --dock-right: var(--edge-right);
+  --dock-bottom: var(--edge-bottom);
   --accent: #8fd3ff;
   /* Amber, a lamp that's lit, for the switch while the detector is on: the colour of the status lights on the
      detector's heads in the scene */
   --measured: #ffb347;
-  --panel: rgb(10 14 24 / 72%);
   position: fixed;
   inset: 0;
   z-index: 30;
   pointer-events: none;
   color: #fff;
   font-family: system-ui, sans-serif;
+}
+
+/* The switch between the views, at the top centre, or as near it as keeps it clear of leva's panel in a narrow
+   window: three buttons in one pill, the one showing filled */
+.hud .views {
+  position: absolute;
+  top: var(--views-top);
+  left: max(var(--edge-left), min(50% - var(--views-width) / 2, 100% - var(--leva-room) - var(--views-width)));
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: var(--views-width);
+  height: var(--button);
+  border: 2px solid var(--accent);
+  border-radius: calc(var(--button) / 2);
+  background: var(--panel);
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+/* Each view's button fills its third of the pill, with no rim or rounding of its own */
+.hud .views button {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* A pointer over a view that isn't showing, so it reads as pressable */
+.hud .views button:hover {
+  background: rgb(30 50 80 / 85%);
+}
+
+/* The view showing, filled in the accent, its name dark on it */
+.hud .views button[aria-pressed='true'] {
+  background: var(--accent);
+  color: #0a0e18;
+}
+
+/* The keyboard's ring drawn inside the pill, whose edge would clip it */
+.hud .views button:focus-visible {
+  outline-offset: -5px;
+  outline-color: #0a0e18;
+}
+
+/* The keyboard's ring on a view that isn't showing, light on the dark pill */
+.hud .views button[aria-pressed='false']:focus-visible {
+  outline-color: #fff;
 }
 
 /* The caption above the row of controls, both centred along the bottom edge */
@@ -197,8 +314,32 @@ body {
 }
 
 /* Portrait: the switch across the full width, the three buttons sharing a row under it and the counts under them,
-   with the caption on top, all of it within the bottom of the window and no wider than a phone */
+   with the caption on top, all of it within the bottom of the window and no wider than a phone. The view switch is
+   centred under leva's panel, which starts folded to its title bar across the top. Beside the scene, the diagram is a
+   strip across the bottom, no taller than three tenths of the window, with the HUD above it; alone, it fills the window
+   between the view switch and the HUD */
 @media (orientation: portrait) {
+  .page {
+    --views-top: max(var(--edge-top), calc(var(--leva-top) + var(--leva-folded) + var(--gap)));
+    /* The dock's height, its caption on three lines, with the switch, the buttons and the counts on three rows */
+    --dock-height: 240px;
+    --diagram-width: calc(100vw - var(--edge-left) - var(--edge-right));
+    --diagram-height: min(var(--diagram-width) * 10 / 16, 30vh);
+  }
+
+  .page[data-view='both'] .hud {
+    --dock-left: var(--edge-left);
+    --dock-bottom: calc(var(--edge-bottom) + var(--diagram-height) + var(--gap));
+  }
+
+  .page[data-view='diagram'] .diagram {
+    padding-right: var(--edge-right);
+  }
+
+  .hud .views {
+    left: calc(50% - var(--views-width) / 2);
+  }
+
   .hud .caption {
     font-size: 14px;
   }
@@ -230,11 +371,41 @@ body {
   }
 }
 
+/* A landscape window too narrow for the row of controls, which wraps in two under a caption on one line or two: the
+   full-window diagram leaves room for the taller dock */
+@media (orientation: landscape) and (max-width: 902px) {
+  .page {
+    --dock-height: 180px;
+  }
+}
+
 /* A phone on its side, where the bench has little height to spare: smaller type and tighter controls, still a
-   fingertip tall, so the row stays one row */
+   fingertip tall, so the row stays one row. leva's panel starts folded here too. Beside the scene, the diagram stands
+   at the left between the view switch and the HUD, which runs the full width under it as it does without the
+   diagram, so the bench keeps the height it has without it. Alone, the diagram runs under leva's folded panel to the
+   window's right edge */
 @media (orientation: landscape) and (max-height: 500px) {
-  .hud {
+  .page {
     --button: 44px;
+    /* The dock's height, its caption on one line and its controls in one row */
+    --dock-height: 84px;
+    --diagram-width: min(
+      46vw,
+      600px,
+      (100vh - var(--views-top) - var(--button) - var(--edge-bottom) - var(--dock-height) - 2 * var(--gap)) * 16 / 10
+    );
+  }
+
+  .page[data-view='both'] .hud {
+    --dock-left: var(--edge-left);
+  }
+
+  .page[data-view='both'] .diagram {
+    bottom: calc(var(--edge-bottom) + var(--dock-height) + var(--gap));
+  }
+
+  .page[data-view='diagram'] .diagram {
+    padding-right: var(--edge-right);
   }
 
   .hud .caption {

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { burstSize, clearScreen, fireBurst, simulation } from '../simulation.ts'
-import { useExperiment } from '../store.ts'
+import { useExperiment, views, type View } from '../store.ts'
 import { countText } from './counts.ts'
 
 // What is happening in each state of the detector, in one sentence, for someone who has never seen the experiment
@@ -13,12 +13,20 @@ const captions = {
     'so the screen shows the two slits',
 } as const
 
-// The controls and readouts laid over the scene: the detector's switch, the buttons that run the bench, the counts of
-// what has landed, and a caption saying what is happening. Each data-hud is a stable hook for driving the page in a
-// browser
+// What each view is called on its button
+const viewNames: Record<View, string> = {
+  both: 'Both',
+  scene: '3D',
+  diagram: 'Diagram',
+}
+
+// The controls and readouts laid over the scene: the switch between the views at the top, and along the bottom the
+// detector's switch, the buttons that run the bench, the counts of what has landed, and a caption saying what is
+// happening. Each data-hud is a stable hook for driving the page in a browser
 export function Hud() {
   const detector = useExperiment((s) => s.detector)
   const playing = useExperiment((s) => s.playing)
+  const view = useExperiment((s) => s.view)
   const count = useRef<HTMLSpanElement>(null)
 
   // The counts change with every photon that lands, so they are written to the page from the simulation each frame,
@@ -45,6 +53,19 @@ export function Hud() {
 
   return (
     <div className="hud">
+      <div className="views" role="group" aria-label="View">
+        {views.map((name) => (
+          <button
+            key={name}
+            type="button"
+            data-hud={`view-${name}`}
+            aria-pressed={name === view}
+            onClick={() => useExperiment.getState().setView(name)}
+          >
+            {viewNames[name]}
+          </button>
+        ))}
+      </div>
       <div className="dock">
         <p className="caption" data-hud="caption" aria-live="polite">
           {detector ? captions.measured : captions.unobserved}

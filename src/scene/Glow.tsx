@@ -4,6 +4,7 @@ import { MaterialBlending } from 'three'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import { emissive, max, mrt, output, pass, vec4 } from 'three/tsl'
 import { BlendMode, RenderPipeline, WebGPURenderer } from 'three/webgpu'
+import { useExperiment } from '../store.ts'
 
 // How strongly what emits glows. The bloom's five blurs weigh 3 in all, so a broad patch of light gains three quarters
 // of its own brightness in glow, and a small one, a dot or a lamp, a soft halo. Any stronger and the wave's broad
@@ -62,7 +63,13 @@ export function Glow() {
     }
   }, [get])
 
-  useFrame(() => pipeline.current?.render(), renderPriority)
+  // The frame is drawn each time, except while the diagram fills the window and hides the scene: the bench still
+  // steps and the parts still follow it, so the scene is whole and up to date the first frame it is shown again.
+  // Nothing is made or let go at a switch. The view is read from the store as each frame is drawn rather than through
+  // a selector, which would render this again at every switch for nothing
+  useFrame(() => {
+    if (useExperiment.getState().view !== 'diagram') pipeline.current?.render()
+  }, renderPriority)
 
   return null
 }
