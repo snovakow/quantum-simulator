@@ -16,6 +16,11 @@ const bloomRadius = 0.1
 // take. Violet at the short end of the panel's range emits with a luminance under 0.02, which a threshold that suited
 // green light would leave without a glow
 const bloomThreshold = 0
+// How many samples a pixel of the scene takes with three's WebGL 2 fallback, where WebGPU takes the renderer's four.
+// The fallback resolves each of the pass's two targets with a copy of its own, which at twice a screen's density made
+// four samples two thirds of its frame, and a large window fell short of 60 frames a second; two smooth the
+// apparatus's edges nearly as well
+const fallbackSamples = 2
 // A positive priority takes the frame from R3F, which then leaves the drawing to this, after every other callback
 const renderPriority = 1
 
@@ -41,7 +46,15 @@ export function Glow() {
   useLayoutEffect(() => {
     const { gl, scene, camera } = get()
     if (!(gl instanceof WebGPURenderer)) return undefined
-    const scenePass = pass(scene, camera)
+    // WebGPU is given the renderer's own count of samples, as it would turn any fewer than four into one. Nothing after
+    // the pass reads its samples or its depth, so it is asked to keep neither once its colours are resolved, and not to
+    // resolve its depth
+    const scenePass = pass(scene, camera, {
+      samples: 'isWebGPUBackend' in gl.backend ? gl.samples : fallbackSamples,
+      storeMultisampledColorBuffer: false,
+      storeMultisampledDepthBuffer: false,
+      resolveDepthBuffer: false,
+    })
     // What each material emits is kept in the pass's own half floats, since light added up there can pass 1, which a
     // byte a channel would clip
     scenePass.setMRT(withEmissive)
