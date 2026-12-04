@@ -1,7 +1,7 @@
 import { useThree } from '@react-three/fiber'
 import { useLayoutEffect } from 'react'
 import { MathUtils, SpotLight } from 'three'
-import { place } from './layout.ts'
+import { beamHeight, benchMiddle, place } from './layout.ts'
 
 // The room's dark, nearly black and opaque, since the glow shows only where the scene is
 const roomColour = '#060608'
@@ -21,7 +21,7 @@ const key = {
   penumbra: 0.8,
 } as const
 // Where the key light points: the middle of the bench, on the table's top
-const keyTarget = place(1, 0, -1.1)
+const keyTarget = place(benchMiddle, 0, -beamHeight)
 // The key's shadows: a fine map, softened at their edges, and set just off the surfaces that cast them so that no
 // surface shadows itself in stripes
 const shadowMapSize = 2048

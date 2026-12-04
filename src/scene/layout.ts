@@ -1,4 +1,4 @@
-import { screenDistance } from '../experiment/bench.ts'
+import { screenDistance, sourceDistance } from '../experiment/bench.ts'
 
 // The apparatus's sizes in the scene that more than one of its parts needs, beside the bench's own measurements, and
 // where a bench point stands in the scene. A part's own sizes stay in its own component
@@ -23,6 +23,9 @@ export const benchHalfWidth = 5.2
 export const benchNearEdge = -5.8
 export const benchFarEdge = 6.9
 export const benchThickness = 0.35
+
+// Halfway down the bench, between the source and the screen
+export const benchMiddle = (screenDistance - sourceDistance) / 2
 
 // The tallest the apparatus stands, above the axis: the tops of the screen's posts, which the camera keeps in view
 export const apparatusTop = 1.2
