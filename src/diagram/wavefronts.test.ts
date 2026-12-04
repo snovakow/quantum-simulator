@@ -140,7 +140,6 @@ void test("behind the barrier only waves that pass it have light, each slit's as
   const unobserved = running(false, 5, 3)
   const packets = createPackets()
   fillPackets(packets, unobserved.photons, unobserved.time)
-  const start = slitStart(defaultApparatus)
   const slit = -defaultApparatus.slitSeparation / 2
   for (const [reach, angle] of [
     [0.5, 0],
@@ -156,7 +155,6 @@ void test("behind the barrier only waves that pass it have light, each slit's as
       expected += packetLight(path, waveSpeed * (unobserved.time - photon.emittedAt))
     }
     assert.ok(near(packetsLight(packets, path, along, across, true), expected, cutOff(unobserved.photons.length)))
-    assert.ok(slitStrength(start, reach, angle) ** 2 * expected >= 0)
   }
   // With the detector on, every wave ends at the slits
   const measured = running(true, 5, 3)

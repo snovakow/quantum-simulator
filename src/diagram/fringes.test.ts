@@ -26,6 +26,16 @@ function difference(apparatus: Apparatus, across: number): number {
   return slitWave(apparatus, -1, screenDistance, across).path - slitWave(apparatus, 1, screenDistance, across).path
 }
 
+// The brightest point of a pattern within a distance either side of a point on the screen, looked for on a fine grid
+function brightestNear(density: (across: number) => number, around: number, reach: number): number {
+  let brightest = around - reach
+  for (let i = 1; i <= 400; i++) {
+    const across = around - reach + (i * 2 * reach) / 400
+    if (density(across) > density(brightest)) brightest = across
+  }
+  return brightest
+}
+
 void test("at each bright fringe the two slits' paths differ by a whole number of wavelengths", () => {
   for (const apparatus of benches) {
     const wavelength = drawnWavelength(apparatus)
@@ -66,7 +76,7 @@ void test('the first fringe out lies about where the far-off approximation puts 
   }
 })
 
-void test('the fringes are where the interference pattern is brightest', () => {
+void test('each fringe lies on a bright stripe of the interference pattern, near its crest', () => {
   for (const apparatus of benches) {
     const { density } = interferencePattern(apparatus)
     // About how far apart the fringes are near the axis, which is half a fringe from one to the dark line beside it
@@ -74,6 +84,13 @@ void test('the fringes are where the interference pattern is brightest', () => {
     for (const across of fringesOf(apparatus)) {
       assert.ok(density(across) > density(across + spacing / 2), `${across}`)
       assert.ok(density(across) > density(across - spacing / 2), `${across}`)
+      // Each slit's own spreading dims the light away from the axis, which moves the stripe's crest a little off the
+      // fringe: on these benches by less than a quarter of a spacing, with the fringe nearly as bright as the crest.
+      // On some benches between them, a fringe near the screen's edge, too faint for a guide, can fail these checks.
+      // The crest is looked for out to the dark lines either side, so it could be found past a quarter if it were there
+      const crest = brightestNear(density, across, spacing / 2)
+      assert.ok(Math.abs(crest - across) < spacing / 4, `${across}`)
+      assert.ok(density(across) >= 0.9 * density(crest), `${across}`)
     }
   }
 })
