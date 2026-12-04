@@ -1,14 +1,20 @@
 import { Canvas } from '@react-three/fiber'
+import { Hud } from './hud/Hud.tsx'
+import { Panel } from './Panel.tsx'
+import { createRenderer } from './renderer.ts'
+import { camera } from './scene/camera.ts'
 import { Scene } from './scene/Scene.tsx'
 
-// Up and off to one side of the box, looking down at it
-const camera = { fov: 50, position: [3, 2.5, 4] as const }
-
+// The experiment in 3D, filling the window, with the page's controls laid over it
 function App() {
   return (
-    <Canvas camera={camera}>
-      <Scene />
-    </Canvas>
+    <>
+      <Canvas gl={createRenderer} camera={camera} flat shadows="percentage">
+        <Scene />
+      </Canvas>
+      <Hud />
+      <Panel />
+    </>
   )
 }
 

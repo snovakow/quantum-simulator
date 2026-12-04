@@ -9,4 +9,259 @@ body,
 
 body {
   background-color: #000;
+  overscroll-behavior: none;
+}
+
+/* The page's controls and readouts, over the canvas; only the controls themselves take presses, so a drag anywhere
+   else still reaches the scene. The safe-area insets, which viewport-fit=cover in index.html makes the browser
+   report, keep all of it clear of a notch and the home bar: each edge keeps the gutter or the inset, whichever is
+   wider. The dock's three edges are its place on the page: the camera frames the bench above it, and a layout that
+   shares the bottom edge with something else moves them */
+.hud {
+  --gutter: 16px;
+  --edge-right: max(var(--gutter), env(safe-area-inset-right, 0px));
+  --edge-bottom: max(var(--gutter), env(safe-area-inset-bottom, 0px));
+  --edge-left: max(var(--gutter), env(safe-area-inset-left, 0px));
+  --dock-left: var(--edge-left);
+  --dock-right: var(--edge-right);
+  --dock-bottom: var(--edge-bottom);
+  /* A button's height, at least the 44 px a fingertip needs */
+  --button: 48px;
+  --gap: 8px;
+  --accent: #8fd3ff;
+  /* Amber, a lamp that's lit, for the switch while the detector is on: the colour of the status lights on the
+     detector's heads in the scene */
+  --measured: #ffb347;
+  --panel: rgb(10 14 24 / 72%);
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  color: #fff;
+  font-family: system-ui, sans-serif;
+}
+
+/* The caption above the row of controls, both centred along the bottom edge */
+.hud .dock {
+  position: absolute;
+  left: var(--dock-left);
+  right: var(--dock-right);
+  bottom: var(--dock-bottom);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap);
+}
+
+/* One sentence on what the detector's state does to each photon, on a line of its own in a wide window */
+.hud .caption {
+  box-sizing: border-box;
+  max-width: min(100%, 920px);
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--panel);
+  font-size: 15px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+/* The switch, the buttons and the counts in one row, wrapping in a window too narrow for it */
+.hud .controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--gap);
+  max-width: 100%;
+}
+
+/* Pause, Fire 500 and Clear, side by side */
+.hud .actions {
+  display: flex;
+  gap: var(--gap);
+}
+
+/* Pills, translucent dark with a light rim, each a fingertip tall */
+.hud button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 96px;
+  min-height: var(--button);
+  padding: 0 18px;
+  border: 2px solid var(--accent);
+  border-radius: calc(var(--button) / 2);
+  background: var(--panel);
+  color: #fff;
+  font: 600 16px system-ui, sans-serif;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A pointer over a button, so it reads as pressable */
+.hud button:hover {
+  background: rgb(30 50 80 / 85%);
+}
+
+/* A clear ring around the control the keyboard is on, which a press with the mouse or a finger doesn't show */
+.hud button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+/* The main control: larger than the buttons, a switch drawn beside its name and its state */
+.hud .detector {
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 20px 0 14px;
+  border-radius: 28px;
+  text-align: left;
+}
+
+/* The switch's track, grey while the detector is off */
+.hud .detector .switch {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 24px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 22%);
+  transition: background-color 0.2s;
+}
+
+/* The switch's knob, at the left while the detector is off */
+.hud .detector .switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+}
+
+/* The switch's name, with its state on the line below */
+.hud .detector .label {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+/* The state, quieter than the name */
+.hud .detector .state {
+  color: rgb(255 255 255 / 70%);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* The rim in amber while the detector is on */
+.hud .detector[aria-pressed='true'] {
+  border-color: var(--measured);
+}
+
+/* The track filled while the detector is on */
+.hud .detector[aria-pressed='true'] .switch {
+  background: var(--measured);
+}
+
+/* The knob at the right while the detector is on */
+.hud .detector[aria-pressed='true'] .switch::after {
+  transform: translateX(20px);
+}
+
+/* The state in amber while the detector is on */
+.hud .detector[aria-pressed='true'] .state {
+  color: var(--measured);
+}
+
+/* The counts, in figures of one width, in a box wide enough for them with the detector on, so the row doesn't shift
+   as they rise or as the detector is switched */
+.hud .count {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 300px;
+  min-height: var(--button);
+  padding: 6px 14px;
+  border-radius: 10px;
+  background: var(--panel);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+/* Portrait: the switch across the full width, the three buttons sharing a row under it and the counts under them,
+   with the caption on top, all of it within the bottom of the window and no wider than a phone */
+@media (orientation: portrait) {
+  .hud .caption {
+    font-size: 14px;
+  }
+
+  .hud .controls {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: min(480px, 100%);
+  }
+
+  .hud .detector {
+    grid-column: 1 / -1;
+  }
+
+  .hud .actions {
+    display: contents;
+  }
+
+  .hud .actions button {
+    min-width: 0;
+    padding: 0 10px;
+  }
+
+  .hud .count {
+    grid-column: 1 / -1;
+    min-width: 0;
+    min-height: 36px;
+    text-align: center;
+  }
+}
+
+/* A phone on its side, where the bench has little height to spare: smaller type and tighter controls, still a
+   fingertip tall, so the row stays one row */
+@media (orientation: landscape) and (max-height: 500px) {
+  .hud {
+    --button: 44px;
+  }
+
+  .hud .caption {
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+
+  .hud button {
+    min-width: 0;
+    padding: 0 14px;
+    font-size: 15px;
+  }
+
+  .hud .detector {
+    min-height: var(--button);
+  }
+
+  .hud .count {
+    min-width: 0;
+    font-size: 13px;
+  }
+}
+
+/* No sliding knob for a reader who has asked for less motion */
+@media (prefers-reduced-motion: reduce) {
+  .hud .detector .switch,
+  .hud .detector .switch::after {
+    transition: none;
+  }
 }

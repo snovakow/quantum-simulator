@@ -7,7 +7,7 @@ export default defineConfig({
   // Relative asset paths, so the build runs from any folder
   base: '',
   build: {
-    // three.js makes one large chunk, about 1.2 MB; it's one scene, so it isn't split
+    // The WebGPU build of three makes one chunk of about 2 MB; it's one scene, so it isn't split
     chunkSizeWarningLimit: 2500,
   },
 })
