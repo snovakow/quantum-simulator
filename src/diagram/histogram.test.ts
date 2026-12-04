@@ -8,9 +8,9 @@ import {
   createExpected,
   curveShare,
   expectedCount,
+  fewestDrawnFor,
   fillExpected,
   fullCount,
-  landedIn,
   sampleAcross,
   sampleCount,
   samplesPerBin,
@@ -52,9 +52,8 @@ void test('the counts expected across the screen add up to the photons landed', 
 
 void test('the bins of a well-filled screen follow the counts the curve expects', () => {
   for (const detector of [false, true]) {
-    const bins = fired(detector, 40000, detector ? 1 : 2)
-    const landed = landedIn(bins)
-    assert.equal(landed, 40000)
+    const landed = 40000
+    const bins = fired(detector, landed, detector ? 1 : 2)
     const expected = curveFor(detector)
     for (let bin = 0; bin < binCount; bin++) {
       let mean = 0
@@ -73,7 +72,7 @@ void test("neither the bars nor the curve run past the histogram's full width, a
     const expected = curveFor(detector)
     for (const count of [1, 20, 500, 5000]) {
       const bins = fired(detector, count, count)
-      const landed = landedIn(bins)
+      const landed = count
       const full = fullCount(expected, bins, landed)
       let longest = 0
       for (const bin of bins) {
@@ -93,11 +92,39 @@ void test("neither the bars nor the curve run past the histogram's full width, a
 void test('with nothing landed, the curve is drawn by its shape, its peak reaching the full width', () => {
   for (const detector of [false, true]) {
     const expected = curveFor(detector)
-    const bins = new Uint32Array(binCount)
-    assert.equal(landedIn(bins), 0)
-    assert.equal(fullCount(expected, bins, 0), 0)
+    const full = fullCount(expected, new Uint32Array(binCount), 0)
     let longest = 0
-    for (let i = 0; i < sampleCount; i++) longest = Math.max(longest, curveShare(expected, i, 0, 0))
+    for (let i = 0; i < sampleCount; i++) {
+      const share = curveShare(expected, i, 0, full)
+      assert.ok(Math.abs(share - expected.density[i] / expected.peak) < 1e-12)
+      longest = Math.max(longest, share)
+    }
     assert.equal(longest, 1)
+  }
+})
+
+void test("a first photon's bar stands well short of the full width, under a curve of the size it had before", () => {
+  for (const detector of [false, true]) {
+    const expected = curveFor(detector)
+    const before = fullCount(expected, new Uint32Array(binCount), 0)
+    const bins = fired(detector, 1, 1)
+    const full = fullCount(expected, bins, 1)
+    for (const bin of bins) assert.ok(bin / full < 0.5, `${bin} of ${full}`)
+    for (let i = 0; i < sampleCount; i++) {
+      assert.ok(Math.abs(curveShare(expected, i, 1, full) - curveShare(expected, i, 0, before)) < 1e-12)
+    }
+  }
+})
+
+void test('once enough have landed, the curve is the count each bin is expected to hold for them', () => {
+  for (const detector of [false, true]) {
+    const expected = curveFor(detector)
+    for (const landed of [fewestDrawnFor, 500, 5000]) {
+      const full = fullCount(expected, fired(detector, landed, landed), landed)
+      for (let i = 0; i < sampleCount; i++) {
+        const count = curveShare(expected, i, landed, full) * full
+        assert.ok(Math.abs(count - expectedCount(expected, i, landed)) < 1e-9 * landed, `${count}`)
+      }
+    }
   }
 })
