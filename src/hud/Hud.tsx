@@ -76,7 +76,10 @@ export function Hud() {
             className="detector"
             data-hud="detector"
             aria-pressed={detector}
-            onClick={() => useExperiment.getState().setDetector(!detector)}
+            onClick={() => {
+              const state = useExperiment.getState()
+              state.setDetector(!state.detector)
+            }}
           >
             <span className="switch" aria-hidden="true" />
             <span className="label">
@@ -85,7 +88,14 @@ export function Hud() {
             </span>
           </button>
           <div className="actions">
-            <button type="button" data-hud="play" onClick={() => useExperiment.getState().setPlaying(!playing)}>
+            <button
+              type="button"
+              data-hud="play"
+              onClick={() => {
+                const state = useExperiment.getState()
+                state.setPlaying(!state.playing)
+              }}
+            >
               {playing ? 'Pause' : 'Resume'}
             </button>
             <button type="button" data-hud="fire" onClick={fireBurst}>
