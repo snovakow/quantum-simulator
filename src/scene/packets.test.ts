@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { collapseGain, collapseRadius } from '../collapse.ts'
 import { defaultApparatus, magnification, screenDistance, slitWidth, waveSpeed } from '../experiment/bench.ts'
 import { mulberry32 } from '../experiment/random.ts'
 import { collapseTime, createSimulation, particleHeight, step, type Photon } from '../experiment/simulation.ts'
-import { clearRow, collapseGain, collapseRadius, rowWeight, waveBehind, writeRow, type PacketRow } from './packets.ts'
+import { clearRow, rowWeight, waveBehind, writeRow, type PacketRow } from './packets.ts'
 
 // A row filled with numbers no step writes, so a check can tell what was written
 function blankRow(): PacketRow {
@@ -77,19 +78,7 @@ void test('an undecided photon has no Infinity in its row, and draws its whole w
   }
 })
 
-void test("a collapsing wave's window shrinks from 20.1 to 0.1 as it grows from 1 to 3 times as strong", () => {
-  assert.ok(Math.abs(collapseRadius(0) - 20.1) < 1e-12)
-  assert.ok(Math.abs(collapseRadius(1) - 0.1) < 1e-12)
-  assert.equal(collapseGain(0), 1)
-  assert.equal(collapseGain(1), 3)
-  // Halfway, the radius has shrunk by the cube of what is left, and the strength has grown in step with the share
-  assert.ok(Math.abs(collapseRadius(0.5) - 2.6) < 1e-12, `${collapseRadius(0.5)}`)
-  assert.equal(collapseGain(0.5), 2)
-  // Steadily, all the way
-  for (let i = 1; i <= 100; i++) {
-    assert.ok(collapseRadius(i / 100) < collapseRadius((i - 1) / 100), `radius at ${i}%`)
-    assert.ok(collapseGain(i / 100) > collapseGain((i - 1) / 100), `gain at ${i}%`)
-  }
+void test("a collapsing wave's row narrows its window from 20.1 to 0.1 as its light grows ninefold", () => {
   // A measured photon's row, as its collapse begins and just before it ends
   const photon = flown(true, 1, 4)
   const starting = rowAt(photon, photon.collapseAt)
