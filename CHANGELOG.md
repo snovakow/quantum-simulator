@@ -2,6 +2,10 @@
 
 Version Release Notes
 
+## 0.0.2 - 2026-12-08
+
+- Backend improvements
+
 ## 0.0.1 - 2026-12-04
 
 - Panel at the top right folds away in portrait and on a phone on its side, following the device as it turns
